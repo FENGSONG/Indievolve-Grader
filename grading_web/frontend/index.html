@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM 阅卷评测平台</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- 顶部栏 -->
+    <header class="header">
+        <h1 class="header-title">LLM 阅卷评测平台</h1>
+        <div class="header-actions">
+            <button id="btn-settings" class="btn btn-ghost" onclick="toggleSettings()">API 配置</button>
+        </div>
+    </header>
+
+    <!-- API Key 配置面板 -->
+    <div id="settings-panel" class="settings-panel hidden">
+        <div class="settings-inner">
+            <h3>API Key 配置</h3>
+            <p class="hint">密钥仅保存在浏览器本地，不会上传到服务器。</p>
+            <div class="form-group">
+                <label>API 调用方式</label>
+                <select id="api-provider" onchange="onProviderChange()">
+                    <option value="openrouter">OpenRouter 统一接口</option>
+                    <option value="native">各家原生 API</option>
+                </select>
+            </div>
+            <div id="key-openrouter" class="form-group">
+                <label>OpenRouter API Key</label>
+                <input type="password" id="key-openrouter-input" placeholder="sk-or-...">
+            </div>
+            <div id="keys-native" class="hidden">
+                <div class="form-group">
+                    <label>Anthropic API Key</label>
+                    <input type="password" id="key-anthropic" placeholder="sk-ant-...">
+                </div>
+                <div class="form-group">
+                    <label>Google API Key</label>
+                    <input type="password" id="key-google" placeholder="AIza...">
+                </div>
+                <div class="form-group">
+                    <label>DashScope API Key (Qwen)</label>
+                    <input type="password" id="key-dashscope" placeholder="sk-...">
+                </div>
+                <div class="form-group">
+                    <label>智谱 API Key (GLM)</label>
+                    <input type="password" id="key-zhipu" placeholder="...">
+                </div>
+            </div>
+            <div class="settings-actions">
+                <button class="btn btn-primary" onclick="saveKeys()">保存</button>
+                <button class="btn btn-ghost" onclick="toggleSettings()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 步骤指示条 -->
+    <nav class="stepper">
+        <div class="step active" data-step="1" onclick="goToStep(1)">
+            <span class="step-num">1</span>
+            <span class="step-label">选择图片</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" data-step="2" onclick="goToStep(2)">
+            <span class="step-num">2</span>
+            <span class="step-label">选择模型</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" data-step="3" onclick="goToStep(3)">
+            <span class="step-num">3</span>
+            <span class="step-label">提取答案</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" data-step="4" onclick="goToStep(4)">
+            <span class="step-num">4</span>
+            <span class="step-label">对比结果</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" data-step="5" onclick="goToStep(5)">
+            <span class="step-num">5</span>
+            <span class="step-label">生成报告</span>
+        </div>
+    </nav>
+
+    <!-- 步骤内容区 -->
+    <main class="content">
+        <!-- Step 1: 选择图片 -->
+        <section id="step-1" class="step-content active">
+            <div class="three-panel">
+                <div class="panel">
+                    <h3>科目</h3>
+                    <div id="subject-list" class="tag-list"></div>
+                </div>
+                <div class="panel">
+                    <h3>学生</h3>
+                    <div id="student-list" class="card-list"></div>
+                </div>
+                <div class="panel panel-wide">
+                    <h3>试卷图片 <button class="btn btn-sm" onclick="selectAllImages()">全选</button></h3>
+                    <div id="image-grid" class="image-grid"></div>
+                </div>
+            </div>
+            <div class="selection-bar">
+                <span id="selection-count">已选 0 张图片</span>
+                <button class="btn btn-ghost" onclick="clearSelection()">清空</button>
+            </div>
+        </section>
+
+        <!-- Step 2: 选择模型 -->
+        <section id="step-2" class="step-content">
+            <div id="model-cards" class="model-grid"></div>
+        </section>
+
+        <!-- Step 3: 提取答案 -->
+        <section id="step-3" class="step-content">
+            <div class="extract-layout">
+                <div class="prompt-section">
+                    <h3>提示词预览
+                        <select id="prompt-subject" onchange="loadPrompt()"></select>
+                        <button class="btn btn-sm" onclick="resetPrompt()">重置</button>
+                    </h3>
+                    <textarea id="prompt-editor" rows="12"></textarea>
+                </div>
+                <div class="extract-section">
+                    <button id="btn-extract" class="btn btn-primary btn-lg" onclick="startExtraction()">
+                        开始提取
+                    </button>
+                    <div id="progress-area" class="hidden">
+                        <div class="progress-bar">
+                            <div id="progress-fill" class="progress-fill"></div>
+                        </div>
+                        <span id="progress-text">0 / 0</span>
+                    </div>
+                    <div id="extract-results" class="result-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 4: 对比结果 -->
+        <section id="step-4" class="step-content">
+            <div id="comparison-area">
+                <p class="hint">请先完成提取，然后点击"对比"查看结果。</p>
+                <button class="btn btn-primary" onclick="runComparison()">开始对比</button>
+                <div id="comparison-results"></div>
+            </div>
+        </section>
+
+        <!-- Step 5: 报告 -->
+        <section id="step-5" class="step-content">
+            <div id="report-area">
+                <button class="btn btn-primary" onclick="generateReport()">生成报告</button>
+                <div id="report-charts" class="chart-grid"></div>
+                <div id="report-table"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <footer class="footer-nav">
+        <button id="btn-prev" class="btn btn-ghost" onclick="prevStep()" disabled>上一步</button>
+        <button id="btn-next" class="btn btn-primary" onclick="nextStep()">下一步</button>
+    </footer>
+
+    <!-- 图片预览弹窗 -->
+    <div id="image-modal" class="modal hidden" onclick="closeModal()">
+        <img id="modal-img" src="" alt="预览">
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

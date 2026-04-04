@@ -1,0 +1,36 @@
+{
+  "baseline": "Claude-Sonnet-4.6",
+  "prompts": {
+    "default": "答案提取指令/客观题/客观题提示词.txt",
+    "英语": "答案提取指令/客观题/英语客观题提示词.txt"
+  },
+  "models": [
+    {
+      "name": "Claude-Sonnet-4.6",
+      "role": "baseline",
+      "api": "openrouter",
+      "model_id": "anthropic/claude-sonnet-4.6",
+      "input_price": 3.00,
+      "output_price": 15.00,
+      "currency": "usd"
+    },
+    {
+      "name": "Qwen3.6-Plus",
+      "role": "challenger",
+      "api": "dashscope",
+      "model_id": "qwen3.6-plus",
+      "input_price": 2.00,
+      "output_price": 8.00,
+      "currency": "cny"
+    },
+    {
+      "name": "Gemini-3.1-Pro",
+      "role": "challenger",
+      "api": "openrouter",
+      "model_id": "google/gemini-3.1-pro-preview",
+      "input_price": 2.00,
+      "output_price": 12.00,
+      "currency": "usd"
+    }
+  ]
+}

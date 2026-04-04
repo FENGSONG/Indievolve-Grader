@@ -1,0 +1,23 @@
+# 学生数据（图片、成绩、答题卡）
+data_online/data_online/
+高一高二卷卡答案/
+
+# 测试报告和结果
+*.xlsx
+data_online/reports/*.json
+data_online/english_*.json
+
+# 环境和缓存
+.env
+__pycache__/
+.venv/
+.claude/
+
+# 交付包
+model-benchmark_交付包/
+
+# 压缩包
+*.tar.gz
+
+# 临时文件
+~$*
